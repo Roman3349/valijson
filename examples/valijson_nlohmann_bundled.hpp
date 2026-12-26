@@ -6343,6 +6343,29 @@ private:
     }
 
     /**
+     * @brief  Encode percent signs in the JSON Pointer to a node
+     *
+     * JSON Pointers that are resolved by resolveJsonPointerStrict() are URI
+     * fragments, in which percent signs start an encoded character. Paths that
+     * were built from the names of properties have to be encoded first. This
+     * also applies to keys in the schema registry, which are compared with the
+     * JSON Pointers in JSON References.
+     */
+    static std::string percentEncodePath(const std::string &path)
+    {
+        std::string result;
+        for (const char c : path) {
+            if (c == '%') {
+                result += "%25";
+            } else {
+                result += c;
+            }
+        }
+
+        return result;
+    }
+
+    /**
      * @brief  Determine whether the schema version is Draft 6 or later, which
      *         introduced '$id', boolean schemas, 'const', 'contains',
      *         'propertyNames', and numeric 'exclusiveMaximum' and
@@ -6632,7 +6655,7 @@ private:
                         "", registeredPath, registeredScope)) {
                 const AdapterType registeredRoot =
                         internal::json_pointer::resolveJsonPointerStrict(
-                                rootNode, registeredPath);
+                                rootNode, percentEncodePath(registeredPath));
 
                 const Subschema *registeredPtr = querySchemaRegistry(schemaRegistry, idRef);
                 if (registeredPtr) {
@@ -6675,7 +6698,7 @@ private:
                         "", registeredPath, registeredScope)) {
                 const AdapterType registeredRoot =
                         internal::json_pointer::resolveJsonPointerStrict(
-                                rootNode, registeredPath);
+                                rootNode, percentEncodePath(registeredPath));
                 const AdapterType referencedAdapter = actualJsonPointer.empty()
                         ? registeredRoot
                         : internal::json_pointer::resolveJsonPointerStrict(
@@ -7306,7 +7329,7 @@ private:
                         "", registeredPath, registeredScope)) {
                 const AdapterType registeredRoot =
                         internal::json_pointer::resolveJsonPointerStrict(
-                                rootNode, registeredPath);
+                                rootNode, percentEncodePath(registeredPath));
 
                 resolveThenPopulateSchema(rootSchema, registeredRoot,
                         registeredRoot, subschema, registeredScope,
@@ -7323,7 +7346,7 @@ private:
                         "", registeredPath, registeredScope)) {
                 const AdapterType registeredRoot =
                         internal::json_pointer::resolveJsonPointerStrict(
-                                rootNode, registeredPath);
+                                rootNode, percentEncodePath(registeredPath));
                 const AdapterType referencedAdapter = actualJsonPointer.empty()
                         ? registeredRoot
                         : internal::json_pointer::resolveJsonPointerStrict(
@@ -7746,7 +7769,7 @@ private:
             } else if (member.second.isObject() || (isDraft6OrLater() && member.second.maybeBool())) {
                 // Parse dependent subschema
                 const std::string childPath = nodePath + "/" +
-                        escapeJsonPointerToken(member.first);
+                        percentEncodePath(escapeJsonPointerToken(member.first));
                 const Subschema *childSubschema =
                         makeOrReuseSchema<AdapterType>(rootSchema, rootNode,
                                 member.second, currentScope, childPath,
@@ -8444,7 +8467,7 @@ private:
         if (properties) {
             for (const Member m : properties->getObject()) {
                 const std::string &property = m.first;
-                const std::string childPath = propertiesPath + "/" + property;
+                const std::string childPath = propertiesPath + "/" + percentEncodePath(property);
                 const Subschema *subschema = makeOrReuseSchema<AdapterType>(
                         rootSchema, rootNode, m.second, currentScope, childPath,
                         fetchDoc, parentSubschema, &property, docCache,
@@ -8457,7 +8480,7 @@ private:
         if (patternProperties) {
             for (const Member m : patternProperties->getObject()) {
                 const std::string &pattern = m.first;
-                const std::string childPath = patternPropertiesPath + "/" + pattern;
+                const std::string childPath = patternPropertiesPath + "/" + percentEncodePath(pattern);
                 const Subschema *subschema = makeOrReuseSchema<AdapterType>(
                         rootSchema, rootNode, m.second, currentScope, childPath,
                         fetchDoc, parentSubschema, &pattern, docCache,
